@@ -715,6 +715,10 @@ bool UnpackUpdate(const QString &filepath) {
 
 	QByteArray compressed = input.readAll();
 	input.close();
+	if (BuildIsFork) {
+		return Updates::IsV2UpdateFile(compressed)
+			&& UnpackUpdateV2(filepath, compressed);
+	}
 
 	if (false && Updates::IsV2UpdateFile(compressed)) {
 		if (UnpackUpdateV2(filepath, compressed)) {
@@ -972,7 +976,9 @@ HttpChecker::HttpChecker(bool testing) : Checker(testing) {
 
 void HttpChecker::start() {
 	const auto updaterVersion = Platform::AutoUpdateVersion();
-	const auto path = Local::readAutoupdatePrefix()
+	const auto path = BuildIsFork
+		? QString::fromLatin1(ForkUpdateFeed)
+		: Local::readAutoupdatePrefix()
 		+ qstr("/current")
 		+ (updaterVersion > 1 ? QString::number(updaterVersion) : QString());
 	auto url = QUrl(path);
@@ -1009,6 +1015,14 @@ bool HttpChecker::handleResponse(const QByteArray &response) {
 		done(url.isEmpty() ? nullptr : std::make_shared<HttpLoader>(url));
 		return true;
 	};
+	if (BuildIsFork) {
+		const auto url = Updates::ParseForkFeed(
+			response,
+			Platform::AutoUpdateKey().toLatin1(),
+			RunningUpdateVersion(),
+			QString::fromLatin1(ForkUpdateFeed));
+		return url ? handle(*url) : false;
+	}
 	if (const auto url = parseOldResponse(response)) {
 		return handle(*url);
 	} else if (const auto url = parseResponse(response)) {
@@ -2359,7 +2373,9 @@ bool checkReadyUpdate() {
 void UpdateApplication() {
 	if (UpdaterDisabled()) {
 		const auto url = [&] {
-#ifdef OS_WIN_STORE
+#ifdef TDESKTOP_FORK_UPDATES_URL
+			return TDESKTOP_FORK_UPDATES_URL;
+#elif defined OS_WIN_STORE // TDESKTOP_FORK_UPDATES_URL
 			return "https://www.microsoft.com/en-us/store/p/telegram-desktop/9nztwsqntd0s";
 #elif defined OS_MAC_STORE // OS_WIN_STORE
 			return "https://itunes.apple.com/ae/app/telegram-desktop/id946399090";

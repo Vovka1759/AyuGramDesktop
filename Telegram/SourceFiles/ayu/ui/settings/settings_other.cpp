@@ -14,6 +14,7 @@
 #include "ayu/ui/settings/settings_main.h"
 #include "boxes/abstract_box.h"
 #include "core/application.h"
+#include "core/update_checker.h"
 #include "lang/lang_text_entity.h"
 #include "settings/settings_builder.h"
 #include "settings/settings_common.h"
@@ -33,6 +34,7 @@
 #include <QDesktopServices>
 #include <QGuiApplication>
 #include <QSvgRenderer>
+#include <QUrlQuery>
 
 namespace Settings {
 
@@ -203,9 +205,28 @@ void BuildOtherThings(SectionBuilder &builder) {
 		.icon = { &st::menuIconLink },
 		.onClick = [=] {
 			Core::Application::RegisterUrlScheme();
+#ifdef Q_OS_WIN
+			auto url = QUrl(u"ms-settings:defaultapps"_q);
+			auto query = QUrlQuery();
+			query.addQueryItem(u"registeredAppUser"_q, u"AyuGram Desktop"_q);
+			url.setQuery(query);
+			QDesktopServices::openUrl(url);
+			controller->showToast(tr::ayu_DefaultTelegramAppHint(tr::now));
+#else // Q_OS_WIN
 			controller->showToast(tr::lng_box_done(tr::now));
+#endif // Q_OS_WIN
 		},
 	});
+#ifdef TDESKTOP_FORK_UPDATES_URL
+	builder.addButton({
+		.id = u"ayu/forkUpdates"_q,
+		.title = tr::ayu_ForkUpdates(),
+		.icon = { &st::menuIconLink },
+		.onClick = [] {
+			Core::UpdateApplication();
+		},
+	});
+#endif // TDESKTOP_FORK_UPDATES_URL
 	builder.addButton({
 		.id = u"ayu/resetSettings"_q,
 		.title = tr::ayu_ResetSettings(),

@@ -1,0 +1,34 @@
+services:
+  fork-updater:
+    build: .
+    container_name: ayugram-fork-updater
+    restart: unless-stopped
+    init: true
+    network_mode: none
+    volumes:
+      - scheduler-data:/data
+      - type: bind
+        source: ${FORK_UPDATE_QUEUE:?Set FORK_UPDATE_QUEUE in .env}
+        target: /queue
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    mem_limit: 64m
+    cpus: 0.25
+    pids_limit: 32
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "python", "/app/scheduler.py", "--health"]
+      interval: 60s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "3"
+
+volumes:
+  scheduler-data:

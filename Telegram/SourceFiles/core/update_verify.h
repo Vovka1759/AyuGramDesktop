@@ -199,4 +199,10 @@ struct VerifiedUpdate {
 	qint64 now,
 	QString *error = nullptr);
 
+[[nodiscard]] std::optional<QString> ParseForkFeed(
+	const QByteArray &json,
+	const QByteArray &platform,
+	quint64 runningVersion,
+	const QString &feedUrl);
+
 } // namespace Core::Updates

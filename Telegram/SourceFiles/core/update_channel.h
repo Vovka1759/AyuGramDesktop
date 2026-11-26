@@ -34,6 +34,14 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 namespace Core {
 
+#ifdef TDESKTOP_FORK_UPDATE_FEED
+inline constexpr auto ForkUpdateFeed = TDESKTOP_FORK_UPDATE_FEED;
+inline constexpr auto BuildIsFork = true;
+#else
+inline constexpr auto ForkUpdateFeed = "";
+inline constexpr auto BuildIsFork = false;
+#endif // TDESKTOP_FORK_UPDATE_FEED
+
 inline constexpr auto BuildUpdateChannel = Updates::Channel(
 	TDESKTOP_UPDATE_CHANNEL);
 inline constexpr auto CanaryBuildCounter = quint32(TDESKTOP_CANARY_COUNTER);
@@ -72,12 +80,18 @@ inline constexpr auto CanaryMetadataMessageId
 }
 
 [[nodiscard]] inline QString CanaryVersionSuffix() {
+	if (BuildIsFork) {
+		return QString::fromLatin1(" fork #%1").arg(CanaryBuildCounter);
+	}
 	return BuildIsCanary
 		? QStringLiteral(" canary #%1").arg(CanaryBuildCounter)
 		: QString();
 }
 
 [[nodiscard]] inline QString CanaryTitleLabel() {
+	if (BuildIsFork) {
+		return QString::fromLatin1("FORK #%1").arg(CanaryBuildCounter);
+	}
 	return (BuildUpdateChannel == Updates::Channel::CanaryPrivate)
 		? QStringLiteral("PRIVATE #%1").arg(CanaryBuildCounter)
 		: (BuildUpdateChannel == Updates::Channel::CanaryPublic)

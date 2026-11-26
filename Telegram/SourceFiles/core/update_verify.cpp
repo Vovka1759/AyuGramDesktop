@@ -923,4 +923,59 @@ std::optional<VerifiedUpdate> VerifyUpdate(
 	return result;
 }
 
+std::optional<QString> ParseForkFeed(
+		const QByteArray &json,
+		const QByteArray &platform,
+		quint64 runningVersion,
+		const QString &feedUrl) {
+	if (json.isEmpty() || json.size() > 64 * 1024) {
+		return std::nullopt;
+	}
+	const auto document = QJsonDocument::fromJson(json);
+	const auto object = document.object();
+	const auto format = object.value(QLatin1String("format"));
+	const auto target = TargetFromPlatformKey(platform);
+	if (!document.isObject()
+		|| !format.isDouble()
+		|| format.toDouble() != 1.
+		|| !target) {
+		return std::nullopt;
+	}
+	const auto entry = object.value(QLatin1String("platforms")).toObject()
+		.value(QString::fromLatin1(platform)).toObject();
+	const auto versionText = entry.value(QLatin1String("version")).toString();
+	auto valid = false;
+	const auto version = versionText.toULongLong(&valid);
+	const auto base = UpdateVersionBase(version);
+	const auto counter = UpdateVersionCounter(version);
+	if (!valid
+		|| versionText != QString::number(version)
+		|| !base
+		|| base > 999999999
+		|| !counter) {
+		return std::nullopt;
+	}
+	const auto suffix = QString::fromLatin1(
+		"/releases/latest/download/updates.json");
+	if (!feedUrl.startsWith(QLatin1String("https://github.com/"))
+		|| !feedUrl.endsWith(suffix)) {
+		return std::nullopt;
+	}
+	const auto repository = feedUrl.left(feedUrl.size() - suffix.size());
+	const auto filename = QString::fromLatin1(
+		"td-update-%1-%2-%3-canary-%4-private"
+	).arg(QString::fromLatin1(OsName(target->os))
+	).arg(QString::fromLatin1(ArchName(target->arch))
+	).arg(base
+	).arg(counter);
+	const auto expected = repository
+		+ QString::fromLatin1("/releases/download/fork-%1-%2/").arg(base).arg(counter)
+		+ filename;
+	const auto url = entry.value(QLatin1String("url")).toString();
+	if (url != expected) {
+		return std::nullopt;
+	}
+	return (version > runningVersion) ? url : QString();
+}
+
 } // namespace Core::Updates

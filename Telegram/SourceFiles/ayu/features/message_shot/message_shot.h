@@ -35,6 +35,7 @@ ShotConfig getShotConfig();
 
 bool ignoreRender(RenderPart part);
 bool isTakingShot();
+[[nodiscard]] int MessageMaxWidth();
 
 bool isChoosingTheme();
 bool setChoosingTheme(bool val);

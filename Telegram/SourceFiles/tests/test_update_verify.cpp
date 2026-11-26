@@ -427,8 +427,10 @@ int main(int argc, char *argv[]) {
 			&error);
 		Check(embedded.has_value(), "embedded manifest verifies");
 		Check(embedded && embedded->version >= 1, "embedded manifest version");
-		Check(embedded && embedded->channels.size() == 4,
-			"embedded manifest lists all four channels");
+		Check(embedded && (embedded->channels.size() == 4
+			|| (embedded->channels.size() == 1
+				&& embedded->channels.count("canary-private") == 1)),
+			"embedded manifest lists upstream channels or the isolated fork");
 		Check(embedded && !embedded->keys.empty(),
 			"embedded manifest has usable keys");
 	}
@@ -920,6 +922,58 @@ int main(int argc, char *argv[]) {
 		Check(verify(beta, Channel::CanaryPublic, false, runningCanary)
 				.has_value(),
 			"beta with greater base accepted on canary-public");
+	}
+
+	{
+		const auto root = QString::fromLatin1("https://github.com/owner/fork");
+		const auto feedUrl = root
+			+ QString::fromLatin1("/releases/latest/download/updates.json");
+		const auto version = MakeUpdateVersion(7002009, 102);
+		const auto url = root + QString::fromLatin1(
+			"/releases/download/fork-7002009-102/"
+			"td-update-win-x64-7002009-canary-102-private");
+		auto entry = QJsonObject{
+			{ QString::fromLatin1("version"), QString::number(version) },
+			{ QString::fromLatin1("url"), url },
+		};
+		const auto feed = [&](const QJsonObject &item) {
+			return QJsonDocument(QJsonObject{
+				{ QString::fromLatin1("format"), 1 },
+				{ QString::fromLatin1("platforms"), QJsonObject{
+					{ QString::fromLatin1("win64"), item },
+				} },
+			}).toJson(QJsonDocument::Compact);
+		};
+		const auto valid = ParseForkFeed(
+			feed(entry), "win64", MakeUpdateVersion(7002009, 101), feedUrl);
+		Check(valid && *valid == url, "fork update with same base and newer counter");
+		const auto current = ParseForkFeed(feed(entry), "win64", version, feedUrl);
+		Check(current && current->isEmpty(), "current fork update is a no-op");
+		const auto older = ParseForkFeed(feed(entry), "win64", version + 1, feedUrl);
+		Check(older && older->isEmpty(), "older fork update is a no-op");
+		Check(!ParseForkFeed(feed(entry), "winarm", 0, feedUrl),
+			"fork feed without this architecture rejected");
+		Check(!ParseForkFeed("not json", "win64", 0, feedUrl),
+			"malformed fork feed rejected");
+		Check(!ParseForkFeed(QByteArray(65537, ' '), "win64", 0, feedUrl),
+			"oversized fork feed rejected");
+		entry[QString::fromLatin1("url")] = QString::fromLatin1(
+			"https://example.com/update");
+		Check(!ParseForkFeed(feed(entry), "win64", 0, feedUrl),
+			"foreign update URL rejected");
+		entry[QString::fromLatin1("url")] = url;
+		entry[QString::fromLatin1("version")] = QString::number(version + 1);
+		Check(!ParseForkFeed(feed(entry), "win64", 0, feedUrl),
+			"fork feed URL must match its version");
+		entry[QString::fromLatin1("version")] = double(version);
+		Check(!ParseForkFeed(feed(entry), "win64", 0, feedUrl),
+			"imprecise numeric fork version rejected");
+		entry[QString::fromLatin1("version")] = QString::fromLatin1("18446744073709551616");
+		Check(!ParseForkFeed(feed(entry), "win64", 0, feedUrl),
+			"overflowing fork version rejected");
+		entry[QString::fromLatin1("version")] = QString::fromLatin1("+1");
+		Check(!ParseForkFeed(feed(entry), "win64", 0, feedUrl),
+			"noncanonical fork version rejected");
 	}
 
 	std::cout << (TotalChecks - FailedChecks) << "/" << TotalChecks

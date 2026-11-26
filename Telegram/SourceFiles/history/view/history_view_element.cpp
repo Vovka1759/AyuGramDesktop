@@ -813,7 +813,7 @@ void UnreadBar::paint(
 	if (mode == ElementChatMode::Wide) {
 		maxwidth = std::min(
 			maxwidth,
-			st::msgMaxWidth
+			AyuFeatures::MessageShot::MessageMaxWidth()
 				+ 2 * st::msgPhotoSkip
 				+ 2 * st::msgMargin.left());
 	}
@@ -1095,7 +1095,9 @@ int ServicePreMessage::resizeToWidth(int newWidth, ElementChatMode mode) {
 	if (mode == ElementChatMode::Wide) {
 		accumulate_min(
 			width,
-			st::msgMaxWidth + 2 * st::msgPhotoSkip + 2 * st::msgMargin.left());
+			AyuFeatures::MessageShot::MessageMaxWidth()
+				+ 2 * st::msgPhotoSkip
+				+ 2 * st::msgMargin.left());
 	}
 
 	if (media) {

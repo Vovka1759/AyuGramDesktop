@@ -54,6 +54,17 @@ include(cmake/nuget.cmake)
 include(cmake/validate_d3d_compiler.cmake)
 include(cmake/target_prepare_qrc.cmake)
 
+set(fork_update_feed_default "")
+if (WIN32)
+    set(fork_update_feed_default
+        "https://github.com/Vovka1759/AyuGramDesktop/releases/latest/download/updates.json")
+endif()
+set(TDESKTOP_FORK_UPDATE_FEED "${fork_update_feed_default}"
+    CACHE STRING "Signed fork update feed; empty restores upstream update configuration.")
+if (NOT TDESKTOP_FORK_UPDATE_FEED STREQUAL "")
+    set(DESKTOP_APP_DISABLE_AUTOUPDATE OFF CACHE BOOL "Disable autoupdate.")
+endif()
+
 include(cmake/options.cmake)
 include(cmake/external/qt/package.cmake)
 

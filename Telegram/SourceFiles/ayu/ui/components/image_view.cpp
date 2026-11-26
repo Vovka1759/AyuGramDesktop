@@ -59,12 +59,7 @@ void ImageView::setImage(const QImage &image) {
 			anim::easeInCubic);
 	};
 
-	if (this->image.isNull()) {
-		set();
-		return;
-	}
-
-	dispatchToMainThread(set, 100);
+	set();
 }
 
 void ImageView::computeDiffImages(const QImage &prev, const QImage &curr) {
@@ -112,6 +107,20 @@ void ImageView::paintEvent(QPaintEvent *e) {
 	path.addRoundedRect(rect(), st::roundRadiusLarge, st::roundRadiusLarge);
 
 	p.fillPath(path, brush);
+	if (!image.isNull() && qAlpha(image.pixel(0, 0)) != 255) {
+		p.save();
+		p.setClipPath(path);
+		const auto tile = st::messageShotTransparencyTile;
+		for (auto y = 0; y < height(); y += tile) {
+			for (auto x = 0; x < width(); x += tile) {
+				const auto color = ((x / tile + y / tile) % 2)
+					? st::boxBg->c
+					: st::boxBg->c.darker(120);
+				p.fillRect(x, y, tile, tile, color);
+			}
+		}
+		p.restore();
+	}
 
 	if (!baseImage.isNull()) {
 		const auto realRect = rect().marginsRemoved(st::imageViewInnerPadding);

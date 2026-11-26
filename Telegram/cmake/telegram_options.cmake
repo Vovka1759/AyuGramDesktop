@@ -36,6 +36,25 @@ if (TDESKTOP_API_ID STREQUAL "0" OR TDESKTOP_API_HASH STREQUAL "")
     " ")
 endif()
 
+set(TDESKTOP_FORK_UPDATES_URL
+    "https://github.com/Vovka1759/AyuGramDesktop/releases/latest"
+    CACHE STRING "Fork build downloads URL; empty restores upstream updates.")
+if (NOT TDESKTOP_FORK_UPDATES_URL STREQUAL "")
+    target_compile_definitions(Telegram PRIVATE
+        TDESKTOP_FORK_UPDATES_URL="${TDESKTOP_FORK_UPDATES_URL}")
+endif()
+
+set(TDESKTOP_UPDATE_KEYS_DIR "${res_loc}/update" CACHE PATH "Pinned update trust files.")
+set(TDESKTOP_FORK_BUILD_COUNTER "1" CACHE STRING "Monotonic fork build counter.")
+if (NOT TDESKTOP_FORK_UPDATE_FEED STREQUAL "")
+    if (NOT WIN32 OR build_winstore)
+        message(FATAL_ERROR "Fork automatic updates currently support desktop Windows only.")
+    endif()
+    target_compile_definitions(Telegram PRIVATE
+        TDESKTOP_FORK_UPDATE_FEED="${TDESKTOP_FORK_UPDATE_FEED}")
+    set(TDESKTOP_UPDATE_KEYS_DIR "${res_loc}/fork-update")
+endif()
+
 if (DESKTOP_APP_DISABLE_AUTOUPDATE)
     target_compile_definitions(Telegram PRIVATE TDESKTOP_DISABLE_AUTOUPDATE)
 endif()
@@ -63,6 +82,15 @@ set(TDESKTOP_CANARY_COMMIT "" CACHE STRING "Short commit hash shown in the canar
 set(TDESKTOP_CANARY_PUBLIC_CHANNEL "" CACHE STRING "Public canary channel username (canary-public builds).")
 set(TDESKTOP_CANARY_PRIVATE_CHANNEL_ID "0" CACHE STRING "Private canary channel numeric id (canary-private builds).")
 set(TDESKTOP_CANARY_METADATA_MSG_ID "0" CACHE STRING "Fixed metadata message id in the canary channel.")
+
+if (NOT TDESKTOP_FORK_UPDATE_FEED STREQUAL "")
+    if (NOT TDESKTOP_FORK_BUILD_COUNTER MATCHES "^[1-9][0-9]*$"
+        OR TDESKTOP_FORK_BUILD_COUNTER GREATER 4294967295)
+        message(FATAL_ERROR "TDESKTOP_FORK_BUILD_COUNTER must be a positive uint32.")
+    endif()
+    set(TDESKTOP_UPDATE_CHANNEL "canary-private")
+    set(TDESKTOP_CANARY_COUNTER "${TDESKTOP_FORK_BUILD_COUNTER}")
+endif()
 
 # CI passes these straight from repository variables, an unset variable
 # arrives as an empty string and must mean "not configured", not an

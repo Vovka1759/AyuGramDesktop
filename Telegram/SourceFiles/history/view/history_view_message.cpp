@@ -1489,8 +1489,12 @@ QSize Message::performCountOptimalSize() {
 		maxWidth = textualWidth;
 		auto nonTextMax = 0;
 		if (isCommentsRootView()) {
-			maxWidth = std::max(maxWidth, st::msgMaxWidth);
-			accumulate_max(nonTextMax, st::msgMaxWidth);
+			maxWidth = std::max(
+				maxWidth,
+				AyuFeatures::MessageShot::MessageMaxWidth());
+			accumulate_max(
+				nonTextMax,
+				AyuFeatures::MessageShot::MessageMaxWidth());
 		}
 		minHeight = withVisibleText
 			? hasRichPage()
@@ -1502,7 +1506,7 @@ QSize Message::performCountOptimalSize() {
 				+ _reactions->maxWidth()
 				+ st::msgPadding.right();
 			const auto reactionsLimited = std::min(
-				st::msgMaxWidth,
+				AyuFeatures::MessageShot::MessageMaxWidth(),
 				reactionsMaxWidth);
 			accumulate_max(maxWidth, reactionsLimited);
 			accumulate_max(nonTextMax, reactionsLimited);
@@ -6611,7 +6615,8 @@ QRect Message::countGeometry() const {
 		}
 	} else if (contentWidth < availableWidth && centeredView) {
 		contentLeft += std::max(
-			((st::msgMaxWidth + 2 * st::msgPhotoSkip) - contentWidth) / 2,
+			(AyuFeatures::MessageShot::MessageMaxWidth()
+				+ 2 * st::msgPhotoSkip - contentWidth) / 2,
 			0);
 	}
 
@@ -6715,7 +6720,7 @@ int Message::resizeContentGetHeight(int newWidth) {
 	_bubbleWidthLimit = (UnlimitedMessageWidth.value() && !mediaDisplayed)
 		? 0x3FFFFFF
 		: std::max({
-			st::msgMaxWidth,
+			AyuFeatures::MessageShot::MessageMaxWidth(),
 			monospaceMaxWidth(),
 			mediaDisplayed ? media->bubbleWidthLimit() : 0,
 		});

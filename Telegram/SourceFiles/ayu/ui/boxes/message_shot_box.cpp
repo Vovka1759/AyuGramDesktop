@@ -24,6 +24,7 @@
 #include "styles/style_ayu_styles.h"
 #include "styles/style_layers.h"
 #include "styles/style_settings.h"
+#include "ui/boxes/single_choice_box.h"
 #include "ui/vertical_list.h"
 #include "ui/widgets/buttons.h"
 #include "ui/wrap/vertical_layout.h"
@@ -204,20 +205,30 @@ void MessageShotBox::setupContent() {
 	}
 
 	const auto firstPreviewLatch = std::make_shared<TimedCountDownLatch>(1);
-	const auto generation = content->lifetime().make_state<int>(0);
+	struct State {
+		int generation = 0;
+		rpl::variable<int> widthPreset = 1;
+		rpl::variable<QString> selectedTheme;
+	};
+	const auto state = content->lifetime().make_state<State>();
+	state->widthPreset = shotSettings.widthPreset();
+	state->selectedTheme = AyuFeatures::MessageShot::resolveThemeName();
 	const auto weak = base::make_weak(this);
 
 	const auto updatePreview = [=]
 	{
-		const auto currentGeneration = ++(*generation);
+		const auto currentGeneration = ++state->generation;
 		AyuFeatures::MessageShot::Make(this, _config, [=](const QImage &image, bool final)
 		{
-			if (!weak || currentGeneration != *generation) {
+			if (!weak || currentGeneration != state->generation) {
 				return;
 			}
 
 			if (final || imageView->getImage().isNull()) {
 				imageView->setImage(image);
+				const auto width = image.width() / style::DevicePixelRatio()
+					+ (st::boxPadding.left() + st::boxPadding.right()) * 4;
+				setDimensionsToContent(width, content);
 			}
 			firstPreviewLatch->countDown();
 		});
@@ -237,14 +248,10 @@ void MessageShotBox::setupContent() {
 			});
 	}
 
-	auto selectedTheme =
-		content->lifetime().make_state<rpl::variable<QString>>(
-			AyuFeatures::MessageShot::resolveThemeName());
-
 	AddButtonWithLabel(
 		content,
 		tr::ayu_MessageShotTheme(),
-		selectedTheme->value(),
+		state->selectedTheme.value(),
 		st::settingsButtonNoIcon
 	)->addClickHandler(
 		[=]
@@ -280,7 +287,7 @@ void MessageShotBox::setupContent() {
 			box->themeNameChanged() | rpl::on_next(
 				[=](const QString &name)
 				{
-					selectedTheme->force_assign(name);
+					state->selectedTheme.force_assign(name);
 				},
 				content->lifetime());
 
@@ -293,16 +300,42 @@ void MessageShotBox::setupContent() {
 
 			Ui::show(std::move(box), Ui::LayerOption::KeepOther);
 		});
+	const auto widthOptions = std::vector<QString>{
+		tr::ayu_MessageShotWidthCompact(tr::now),
+		tr::ayu_MessageShotWidthStandard(tr::now),
+		tr::ayu_MessageShotWidthWide(tr::now),
+	};
+	AddButtonWithLabel(
+		content,
+		tr::ayu_MessageShotWidth(),
+		state->widthPreset.value() | rpl::map([=](int index) {
+			return widthOptions[index];
+		}),
+		st::settingsButtonNoIcon
+	)->addClickHandler([=] {
+		Ui::show(Box([=](not_null<Ui::GenericBox*> box) {
+			SingleChoiceBox(box, {
+				.title = tr::ayu_MessageShotWidth(),
+				.options = widthOptions,
+				.initialSelection = state->widthPreset.current(),
+				.callback = crl::guard(this, [=](int index) {
+					AyuSettings::getInstance().messageShotSettings().setWidthPreset(index);
+					state->widthPreset = index;
+					updatePreview();
+				}),
+			});
+		}), Ui::LayerOption::KeepOther);
+	});
 	AddButtonWithIcon(
 		content,
-		tr::ayu_MessageShotShowBackground(),
+		tr::ayu_MessageShotTransparentBackground(),
 		st::settingsButtonNoIcon
-	)->toggleOn(rpl::single(shotSettings.showBackground())
+	)->toggleOn(rpl::single(!shotSettings.showBackground())
 	)->toggledValue(
 	) | rpl::skip(1) | on_next(
 		[=](bool enabled)
 		{
-			AyuSettings::getInstance().messageShotSettings().setShowBackground(enabled);
+			AyuSettings::getInstance().messageShotSettings().setShowBackground(!enabled);
 			updatePreview();
 		},
 		content->lifetime());
@@ -396,23 +429,26 @@ void MessageShotBox::setupContent() {
 
 	AddSkip(content);
 
-	addButton(tr::ayu_MessageShotSave(),
-			  [=]
-			  {
-				  const auto image = imageView->getImage();
-				  const auto path = QFileDialog::getSaveFileName(
-					  this,
-					  tr::lng_save_file(tr::now),
-					  QString(),
-					  "*.png");
-
-				  if (!path.isEmpty()) {
-					  image.save(path);
-				  }
-
-			  	  _tookShot = true;
-				  closeBox();
-			  });
+	addButton(tr::ayu_MessageShotSave(), [=] {
+		const auto image = imageView->getImage();
+		auto dialog = QFileDialog(this, tr::lng_save_file(tr::now));
+		dialog.setAcceptMode(QFileDialog::AcceptSave);
+		dialog.setNameFilter(u"*.png"_q);
+		dialog.setDefaultSuffix(u"png"_q);
+		if (dialog.exec() != QDialog::Accepted) {
+			return;
+		}
+		const auto paths = dialog.selectedFiles();
+		if (paths.empty()) {
+			return;
+		}
+		if (!image.save(paths.front(), "PNG")) {
+			_config.controller->showToast(tr::ayu_MessageShotSaveFailed(tr::now));
+			return;
+		}
+		_tookShot = true;
+		closeBox();
+	});
 	addButton(tr::ayu_MessageShotCopy(),
 			  [=]
 			  {

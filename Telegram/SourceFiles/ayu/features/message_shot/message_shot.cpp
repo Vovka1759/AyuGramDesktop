@@ -72,6 +72,18 @@ bool isTakingShot() {
 	return takingShot;
 }
 
+int MessageMaxWidth() {
+	if (!takingShot) {
+		return st::msgMaxWidth;
+	}
+	const auto preset = AyuSettings::getInstance().messageShotSettings().widthPreset();
+	return preset == 0
+		? st::messageShotCompactWidth
+		: preset == 2
+		? st::messageShotWideWidth
+		: st::messageShotStandardWidth;
+}
+
 bool setChoosingTheme(bool val) {
 	choosingTheme = val;
 	return choosingTheme;
@@ -308,7 +320,8 @@ void Make(not_null<QWidget*> box, const ShotConfig &config, const Fn<void(QImage
 		takingShot = true;
 
 		// calculate the size of the image
-		int width = st::msgMaxWidth + (st::boxPadding.left() + st::boxPadding.right());
+		auto width = MessageMaxWidth()
+			+ st::boxPadding.left() + st::boxPadding.right();
 		int height = 0;
 
 		for (int i = 0; i < messages.size(); i++) {

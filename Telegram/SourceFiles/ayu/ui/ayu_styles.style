@@ -28,6 +28,10 @@ botWebViewPanelWidthIncreased: 512px;
 stickerRoundingSize: 5px;
 
 messageShotPadding: 4px;
+messageShotCompactWidth: 320px;
+messageShotStandardWidth: 430px;
+messageShotWideWidth: 560px;
+messageShotTransparencyTile: 8px;
 
 topBarAdmins: IconButton {
 	width: 40px;

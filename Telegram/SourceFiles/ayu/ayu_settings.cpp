@@ -21,6 +21,7 @@
 #include "rpl/combine.h"
 #include "window/window_controller.h"
 
+#include <algorithm>
 #include <fstream>
 #include <QApplication>
 
@@ -225,6 +226,15 @@ void from_json(const nlohmann::json &j, GhostModeAccountSettings &s) {
 	s._sendOfflinePacketAfterOnlineLocked = j.value("sendOfflinePacketAfterOnlineLocked", false);
 }
 
+void MessageShotSettings::setWidthPreset(int val) {
+	val = std::clamp(val, 0, 2);
+	if (_widthPreset.current() == val) {
+		return;
+	}
+	_widthPreset = val;
+	AyuSettings::save();
+}
+
 void MessageShotSettings::setShowBackground(bool val) {
 	if (_showBackground.current() == val) return;
 	_showBackground = val;
@@ -322,6 +332,7 @@ void MessageShotSettings::clearTheme() {
 
 void to_json(nlohmann::json &j, const MessageShotSettings &s) {
 	j = nlohmann::json{
+		{"widthPreset", s._widthPreset.current()},
 		{"showBackground", s._showBackground.current()},
 		{"showDate", s._showDate.current()},
 		{"showReactions", s._showReactions.current()},
@@ -339,6 +350,7 @@ void to_json(nlohmann::json &j, const MessageShotSettings &s) {
 }
 
 void from_json(const nlohmann::json &j, MessageShotSettings &s) {
+	s._widthPreset = std::clamp(j.value("widthPreset", 1), 0, 2);
 	s._showBackground = j.value("showBackground", true);
 	s._showDate = j.value("showDate", false);
 	s._showReactions = j.value("showReactions", false);

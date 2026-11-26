@@ -9123,6 +9123,12 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "ayu_MessageShotThemeSelectTitle" = "Select message theme";
 "ayu_MessageShotThemeApply" = "Apply";
 "ayu_MessageShotShowBackground" = "Show background";
+"ayu_MessageShotTransparentBackground" = "Transparent background";
+"ayu_MessageShotWidth" = "Shot width";
+"ayu_MessageShotSaveFailed" = "Could not save the image. Choose another location and try again.";
+"ayu_MessageShotWidthCompact" = "Compact";
+"ayu_MessageShotWidthStandard" = "Standard";
+"ayu_MessageShotWidthWide" = "Wide";
 "ayu_MessageShotShowDate" = "Show date";
 "ayu_MessageShotShowReactions" = "Show reactions";
 "ayu_MessageShotShowHeaderDecorations" = "Show header decorations";
@@ -9168,7 +9174,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "ayu_SearchByIDResults" = "Found by ID";
 "ayu_ContextCopyCallbackData" = "Copy Callback Data";
 "ayu_RepeatMessage" = "Repeat Message";
-"ayu_RegisterURLScheme" = "Register URL Scheme";
+"ayu_RegisterURLScheme" = "Open Telegram links in AyuGram";
+"ayu_ForkUpdates" = "Check for fork updates";
+"ayu_DefaultTelegramAppHint" = "Choose AyuGram Desktop for TG links in Windows Settings. If your browser remembers Telegram, reset its permission to open Telegram links.";
 "ayu_PluginVersion" = "Version";
 "ayu_PluginNoDescription" = "No description provided.";
 "ayu_PluginNoAuthor" = "Unknown Author";

@@ -58,9 +58,9 @@ if (WIN32)
 endif()
 
 include(cmake/generate_update_keys.cmake)
-generate_update_keys(Telegram ${res_loc}/update)
+generate_update_keys(Telegram ${TDESKTOP_UPDATE_KEYS_DIR})
 
-if (DESKTOP_APP_TEST_APPS OR DESKTOP_APP_SPECIAL_TARGET)
+if (DESKTOP_APP_TEST_APPS OR DESKTOP_APP_SPECIAL_TARGET OR NOT TDESKTOP_FORK_UPDATE_FEED STREQUAL "")
     include(cmake/test_update_verify.cmake)
 endif()
 
@@ -2752,7 +2752,7 @@ if (NOT DESKTOP_APP_DISABLE_AUTOUPDATE AND NOT build_macstore AND NOT build_wins
         )
     endif()
 
-    if (DESKTOP_APP_SPECIAL_TARGET)
+    if (DESKTOP_APP_SPECIAL_TARGET OR NOT TDESKTOP_FORK_UPDATE_FEED STREQUAL "")
         add_executable(Packer)
         init_target(Packer)
 
@@ -2767,6 +2767,9 @@ if (NOT DESKTOP_APP_DISABLE_AUTOUPDATE AND NOT build_macstore AND NOT build_wins
         )
 
         target_include_directories(Packer PRIVATE ${src_loc})
+        if (NOT TDESKTOP_FORK_UPDATE_FEED STREQUAL "")
+            target_compile_definitions(Packer PRIVATE PACKER_DISABLE_PRIVATE)
+        endif()
 
         target_link_libraries(Packer
         PRIVATE

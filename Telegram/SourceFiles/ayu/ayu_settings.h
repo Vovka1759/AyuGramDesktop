@@ -183,6 +183,7 @@ void from_json(const nlohmann::json &j, GhostModeAccountSettings &s);
 
 class MessageShotSettings {
 public:
+	[[nodiscard]] int widthPreset() const { return _widthPreset.current(); }
 	[[nodiscard]] bool showBackground() const { return _showBackground.current(); }
 	[[nodiscard]] bool showDate() const { return _showDate.current(); }
 	[[nodiscard]] bool showReactions() const { return _showReactions.current(); }
@@ -197,6 +198,7 @@ public:
 	[[nodiscard]] const QString &cloudThemeTitle() const { return _cloudThemeTitle.current(); }
 	[[nodiscard]] uint64 cloudThemeAccountId() const { return _cloudThemeAccountId.current(); }
 
+	void setWidthPreset(int val);
 	void setShowBackground(bool val);
 	void setShowDate(bool val);
 	void setShowReactions(bool val);
@@ -216,6 +218,7 @@ private:
 	[[nodiscard]] bool isCloudThemeEmpty() const;
 	void clearCloudThemeData();
 
+	rpl::variable<int> _widthPreset = 1;
 	rpl::variable<bool> _showBackground = true;
 	rpl::variable<bool> _showDate = false;
 	rpl::variable<bool> _showReactions = false;
