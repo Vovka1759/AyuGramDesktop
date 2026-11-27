@@ -218,6 +218,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <QtCore/QMimeData>
 
 // AyuGram includes
+#include "ayu/ui/quick_replies.h"
 #include "ayu/ayu_settings.h"
 #include "ayu/features/filters/filters_cache_controller.h"
 #include "ayu/utils/telegram_helpers.h"
@@ -407,6 +408,19 @@ HistoryWidget::HistoryWidget(
 
 	session().downloaderTaskFinished() | rpl::on_next([=] {
 		update();
+	}, lifetime());
+
+	_quickReplies = base::make_unique_q<AyuUi::QuickRepliesBar>(
+		this,
+		[=](QString text) {
+			if (canWriteMessage() && _canSendTexts && !editingMessage()
+				&& !_voiceRecordBar->isActive()) {
+				sendTextWithTags({ text, {} }, false, {}, nullptr, true);
+			}
+		});
+	_quickReplies->heightValue(
+	) | rpl::skip(1) | rpl::on_next([=] {
+		updateControlsGeometry();
 	}, lifetime());
 
 	_scroll->setHandleTouch(false);
@@ -4160,6 +4174,10 @@ void HistoryWidget::updateControlsVisibility() {
 	auto fieldDisabledRemoved = (_fieldDisabled != nullptr);
 	auto fieldVisibilityChanged = false;
 	const auto hideExtra = hideExtraButtons();
+	_quickReplies->setPeer(_peer);
+	_quickReplies->setAvailable(canWriteMessage() && _canSendTexts
+		&& !_showAnimation && !isChoosingTheme() && !isReportMessages());
+	_quickReplies->setEnabled(!editingMessage() && !_voiceRecordBar->isActive());
 	const auto guard = gsl::finally([&] {
 		if (fieldDisabledRemoved) {
 			_fieldDisabled = nullptr;
@@ -5961,12 +5979,15 @@ void HistoryWidget::sendTextWithTags(
 		TextWithTags textWithTags,
 		bool useWebPageDraft,
 		Api::SendOptions options,
-		Fn<void()> done) {
+		Fn<void()> done,
+		bool preserveDraft) {
 	if (!options.scheduled) {
 		_cornerButtons.clearReplyReturns();
 	}
 
 	auto message = Api::MessageToSend(prepareSendAction(options));
+	message.action.clearDraft = message.action.clearDraft && !preserveDraft;
+	message.action.sendForwardDraft = !preserveDraft;
 	message.textWithTags = textWithTags;
 	if (useWebPageDraft && _preview) {
 		message.webPage = _preview->draft();
@@ -5978,17 +5999,23 @@ void HistoryWidget::sendTextWithTags(
 	}
 
 	const auto ignoreSlowmodeCountdown = (options.scheduled != 0);
-	const auto withPaymentApproved = [=](int approved) {
+	const auto peer = _peer;
+	const auto destination = replyTo();
+	const auto withPaymentApproved = crl::guard(this, [=](int approved) {
+		if (_peer != peer || (preserveDraft && replyTo() != destination)) {
+			return;
+		}
 		auto copy = options;
 		copy.starsApproved = approved;
-		sendTextWithTags(textWithTags, useWebPageDraft, copy, done);
-	};
+		sendTextWithTags(textWithTags, useWebPageDraft, copy, done, preserveDraft);
+	});
 	if (showSendMessageError(
 			message.textWithTags,
 			ignoreSlowmodeCountdown,
 			withPaymentApproved,
 			message.action.options,
-			ephemeral)) {
+			ephemeral,
+			!preserveDraft)) {
 		return;
 	}
 
@@ -6011,11 +6038,13 @@ void HistoryWidget::sendTextWithTags(
 	session().api().sendMessage(std::move(message), nextLocalMessageId);
 	_justMarkingAsRead = false;
 
-	clearFieldText();
-	if (_preview) {
-		_preview->apply({ .removed = true });
+	if (!preserveDraft) {
+		clearFieldText();
+		if (_preview) {
+			_preview->apply({ .removed = true });
+		}
+		saveDraftWithTextNow();
 	}
-	saveDraftWithTextNow();
 
 	hideSelectorControlsAnimated();
 
@@ -7588,7 +7617,8 @@ void HistoryWidget::moveFieldControls() {
 	const auto &settings = AyuSettings::getInstance();
 
 	auto keyboardHeight = 0;
-	auto bottom = height();
+	auto bottom = height() - _quickReplies->height();
+	_quickReplies->moveToLeft(0, bottom);
 	auto maxKeyboardHeight = computeMaxFieldHeight() - fieldHeight();
 	_keyboard->resizeToWidth(width(), maxKeyboardHeight);
 	if (_kbShown) {
@@ -7920,14 +7950,15 @@ bool HistoryWidget::showSendMessageError(
 		bool ignoreSlowmodeCountdown,
 		Fn<void(int starsApproved)> withPaymentApproved,
 		Api::SendOptions options,
-		bool ephemeral) {
+		bool ephemeral,
+		bool includeForwardDraft) {
 	if (!_canSendMessages) {
 		return false;
 	}
 	const auto topicRootId = resolveReplyToTopicRootId();
 	auto request = SendingErrorRequest{
 		.topicRootId = topicRootId,
-		.forward = &_forwardPanel->items(),
+		.forward = includeForwardDraft ? &_forwardPanel->items() : nullptr,
 		.text = &textWithTags,
 		.ignoreSlowmodeCountdown = ignoreSlowmodeCountdown,
 		.ignoreRestrictions = ephemeral,
@@ -8312,6 +8343,7 @@ void HistoryWidget::updateControlsGeometry() {
 
 	_voiceRecordBar->resizeToWidth(width);
 
+	_quickReplies->resizeToWidth(width);
 	moveFieldControls();
 
 	_topBars->move(tabsLeftSkip, _topBar->bottomNoMargins()
@@ -8678,6 +8710,7 @@ void HistoryWidget::updateHistoryGeometry(
 			newScrollHeight -= _kbScroll->height();
 		}
 	}
+	newScrollHeight -= _quickReplies->height();
 	if (newScrollHeight <= 0) {
 		return;
 	}

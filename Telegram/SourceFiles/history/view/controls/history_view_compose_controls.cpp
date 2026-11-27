@@ -141,6 +141,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_menu_icons.h"
 
 // AyuGram includes
+#include "ayu/ui/quick_replies.h"
 #include "data/data_ai_compose_tones.h"
 #include "ayu/ayu_settings.h"
 #include "history/history_item_components.h"
@@ -1319,6 +1320,19 @@ ComposeControls::ComposeControls(
 , _unavailableEmojiPasted(std::move(descriptor.unavailableEmojiPasted))
 , _saveDraftTimer([=] { saveDraft(); })
 , _saveCloudDraftTimer([=] { saveCloudDraft(); }) {
+	_quickReplies = base::make_unique_q<AyuUi::QuickRepliesBar>(
+		_wrap.get(),
+		[=](QString text) {
+			if (_sendQuickReply && !_header->isEditingMessage()
+				&& !_recording.current() && _canSendTexts.current()
+				&& _writeRestriction.current().empty()) {
+				_sendQuickReply(std::move(text));
+			}
+		});
+	_quickReplies->heightValue(
+	) | rpl::skip(1) | rpl::on_next([=] {
+		updateHeight();
+	}, _wrap->lifetime());
 	if (_st.radius > 0) {
 		_backgroundRect.emplace(_st.radius, _st.bg);
 	}
@@ -1508,6 +1522,9 @@ void ComposeControls::setHistory(SetHistoryArgs &&args) {
 	_showScheduleSendError = std::move(args.showScheduleSendError);
 	_sendActionFactory = std::move(args.sendActionFactory);
 	_sendWithText = std::move(args.sendWithText);
+	_sendQuickReply = std::move(args.sendQuickReply);
+	_quickReplies->setPeer(*args.history ? (*args.history)->peer.get() : nullptr);
+	_quickReplies->setAvailable(_mode == Mode::Normal && bool(_sendQuickReply));
 	_slowmodeSecondsLeft = rpl::single(0)
 		| rpl::then(std::move(args.slowmodeSecondsLeft));
 	_sendDisabledBySlowmode = rpl::single(false)
@@ -4955,6 +4972,17 @@ void ComposeControls::updateControlsGeometry(QSize size) {
 
 	const auto &settings = AyuSettings::getInstance();
 
+	const auto oldQuickRepliesHeight = _quickReplies->height();
+	_quickReplies->resizeToWidth(size.width());
+	if (oldQuickRepliesHeight != _quickReplies->height()) {
+		updateHeight();
+		return;
+	}
+	_quickReplies->moveToLeft(0, size.height() - _quickReplies->height());
+	_quickReplies->setEnabled(!_header->isEditingMessage()
+		&& !_recording.current() && _canSendTexts.current()
+		&& _writeRestriction.current().empty());
+	size.setHeight(size.height() - _quickReplies->height());
 	const auto oldComposeHeight = composeFieldHeight();
 	const auto commentsShown = _commentsShown
 		&& !_commentsShown->isHidden();
@@ -5803,7 +5831,8 @@ void ComposeControls::updateHeight() {
 	const auto height = (_header->isDisplayed() ? _header->height() : 0)
 		+ _st.padding.top()
 		+ composeFieldHeight()
-		+ _st.padding.bottom();
+		+ _st.padding.bottom()
+		+ (_quickReplies ? _quickReplies->height() : 0);
 	if (height != _wrap->height()) {
 		_wrap->resize(_wrap->width(), height);
 	}

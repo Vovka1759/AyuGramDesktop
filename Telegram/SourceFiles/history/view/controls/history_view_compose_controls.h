@@ -7,6 +7,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #pragma once
 
+namespace AyuUi {
+class QuickRepliesBar;
+} // namespace AyuUi
+
 #include "api/api_common.h"
 #include "base/object_ptr.h"
 #include "base/required.h"
@@ -536,6 +540,8 @@ private:
 	Fn<bool()> _showScheduleSendError;
 	Fn<Api::SendAction()> _sendActionFactory;
 	Fn<void(TextWithEntities, Api::SendOptions, Fn<void()>)> _sendWithText;
+	Fn<void(QString)> _sendQuickReply;
+	base::unique_qptr<AyuUi::QuickRepliesBar> _quickReplies;
 	rpl::variable<int> _slowmodeSecondsLeft;
 	rpl::variable<bool> _sendDisabledBySlowmode;
 	rpl::variable<bool> _liked;

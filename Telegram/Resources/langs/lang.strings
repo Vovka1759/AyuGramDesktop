@@ -9199,3 +9199,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "ayu_AboutText1" = "ToS breaking Telegram client based on {api_link}.";
 "ayu_UpdateAyuGram" = "Update AyuGram";
 "ayu_UtilityRestartRequired" = "The app will close in 5 seconds.";
+
+"ayu_QuickReplies" = "Quick replies";
+"ayu_QuickRepliesEnabled" = "Show quick replies in this chat";
+"ayu_QuickRepliesDescription" = "Save messages, one per field. Use Add message for more, or clear a field to remove it. Buttons stay at the bottom of this chat and send immediately without replacing your draft. Scroll the button area to see more. Saved replies are stored only on this device.";
+"ayu_QuickRepliesMessage" = "Saved message";
+
+"ayu_QuickRepliesAdd" = "Add message";

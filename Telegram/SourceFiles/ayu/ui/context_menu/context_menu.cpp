@@ -5,6 +5,7 @@
 //
 // Copyright @Radolyn, 2026
 #include "ayu/ui/context_menu/context_menu.h"
+#include "ayu/ui/quick_replies.h"
 
 #include "apiwrap.h"
 #include "lang_auto.h"
@@ -254,6 +255,12 @@ void AddAyuGramActions(PeerData *peerData,
 	if (!peerData) {
 		return;
 	}
+
+	addCallback(Window::PeerMenuCallback::Args{
+		.text = tr::ayu_QuickReplies(tr::now),
+		.handler = [=] { EditQuickReplies(sessionController, peerData); },
+		.icon = &st::menuIconEdit,
+	});
 
 	const auto &settings = AyuSettings::getInstance();
 	const auto user = peerData->asUser();

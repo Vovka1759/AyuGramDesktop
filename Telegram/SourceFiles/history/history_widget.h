@@ -7,6 +7,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #pragma once
 
+namespace AyuUi {
+class QuickRepliesBar;
+} // namespace AyuUi
+
 #include "history/view/controls/history_view_compose_media_edit_manager.h"
 #include "history/view/history_view_corner_buttons.h"
 #include "history/history_drag_area.h"
@@ -460,7 +464,8 @@ private:
 		TextWithTags textWithTags,
 		bool useWebPageDraft,
 		Api::SendOptions options,
-		Fn<void()> done);
+		Fn<void()> done,
+		bool preserveDraft = false);
 	void sendRichDraft(
 		std::shared_ptr<const Iv::RichPage> page,
 		Api::SendOptions options);
@@ -544,7 +549,8 @@ private:
 		bool ignoreSlowmodeCountdown,
 		Fn<void(int starsApproved)> withPaymentApproved = nullptr,
 		Api::SendOptions options = {},
-		bool ephemeral = false);
+		bool ephemeral = false,
+		bool includeForwardDraft = true);
 	bool showSendRichDraftError(
 		bool ignoreSlowmodeCountdown,
 		Fn<void(int starsApproved)> withPaymentApproved = nullptr,
@@ -974,6 +980,7 @@ private:
 	bool _fieldIsEmpty = true;
 	HistoryItem *_kbReplyTo = nullptr;
 	object_ptr<Ui::ScrollArea> _kbScroll;
+	base::unique_qptr<AyuUi::QuickRepliesBar> _quickReplies;
 	const not_null<BotKeyboard*> _keyboard;
 
 	FieldCharsCountManager _fieldCharsCountManager;

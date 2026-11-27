@@ -1578,6 +1578,11 @@ void ChatWidget::setupComposeControls() {
 				Fn<void()> done) {
 			sendWithTextOverride(std::move(text), options, std::move(done));
 		},
+		.sendQuickReply = [=](QString text) {
+			if (_canSendMessages) {
+				sendTextWithTags({ std::move(text), {} }, false, {}, nullptr, true);
+			}
+		},
 		.slowmodeSecondsLeft = SlowmodeSecondsLeft(_peer),
 		.sendDisabledBySlowmode = SendDisabledBySlowmode(_peer),
 		.writeRestriction = std::move(writeRestriction),
@@ -2561,12 +2566,15 @@ void ChatWidget::sendTextWithTags(
 		TextWithTags textWithTags,
 		bool useCurrentWebPageDraft,
 		Api::SendOptions options,
-		Fn<void()> done) {
+		Fn<void()> done,
+		bool preserveDraft) {
 	if (!options.scheduled) {
 		_cornerButtons.clearReplyReturns();
 	}
 
 	auto message = Api::MessageToSend(prepareSendAction(options));
+	message.action.clearDraft = message.action.clearDraft && !preserveDraft;
+	message.action.sendForwardDraft = !preserveDraft;
 	message.textWithTags = textWithTags;
 	if (useCurrentWebPageDraft) {
 		message.webPage = _composeControls->webPageDraft();
@@ -2580,7 +2588,7 @@ void ChatWidget::sendTextWithTags(
 	const auto ephemeral = session().ephemeralMessages().wouldSend(message);
 	auto request = SendingErrorRequest{
 		.topicRootId = resolvedTopicRootId(),
-		.forward = &_composeControls->forwardItems(),
+		.forward = preserveDraft ? nullptr : &_composeControls->forwardItems(),
 		.text = &message.textWithTags,
 		.ignoreSlowmodeCountdown = (options.scheduled != 0),
 		.ignoreRestrictions = ephemeral,
@@ -2593,15 +2601,21 @@ void ChatWidget::sendTextWithTags(
 			return;
 		}
 		if (!ephemeral) {
-			const auto withPaymentApproved = [=](int approved) {
+			const auto peer = _peer;
+			const auto destination = replyTo();
+			const auto withPaymentApproved = crl::guard(this, [=](int approved) {
+				if (_peer != peer || (preserveDraft && replyTo() != destination)) {
+					return;
+				}
 				auto copy = options;
 				copy.starsApproved = approved;
 				sendTextWithTags(
 					textWithTags,
 					useCurrentWebPageDraft,
 					copy,
-					done);
-			};
+					done,
+					preserveDraft);
+			});
 			const auto checked = checkSendPayment(
 				request.messagesCount,
 				message.action.options,
@@ -2633,7 +2647,9 @@ void ChatWidget::sendTextWithTags(
 	session().api().sendMessage(std::move(message), nextLocalMessageId);
 	_justMarkingAsRead = false;
 
-	_composeControls->clear(justMarkingAsRead);
+	if (!preserveDraft) {
+		_composeControls->clear(justMarkingAsRead);
+	}
 	session().sendProgressManager().update(
 		_history,
 		_repliesRootId,
@@ -2644,7 +2660,9 @@ void ChatWidget::sendTextWithTags(
 	//_saveDraftStart = crl::now();
 	//onDraftSave();
 
-	finishSending();
+	if (!preserveDraft) {
+		finishSending();
+	}
 	if (done) {
 		done();
 	}

@@ -128,3 +128,21 @@ ayuServiceTimeBadgeVerticalPadding: 2px;
 ayuServiceTimeBadgeGap: 8px;
 ayuServiceTimeBadgeTrailingInset: 3px;
 ayuServiceTimeBadgeLastLineWidthAdd: 9px;
+
+ayuQuickReplyGap: 6px;
+ayuQuickReplyVisibleRows: 4;
+ayuQuickReplyMinWidth: 120px;
+ayuQuickReplyFieldMinHeight: 36px;
+ayuQuickReplyFieldMaxHeight: 96px;
+ayuQuickReplyButton: RoundButton(defaultLightButton) {
+    textFg: botKbColor;
+    textFgOver: botKbColor;
+    textBg: botKbBg;
+    textBgOver: botKbBg;
+    height: 36px;
+    radius: 6px;
+    padding: margins(12px, 0px, 12px, 0px);
+    ripple: RippleAnimation(defaultRippleAnimation) {
+        color: botKbDownBg;
+    }
+}

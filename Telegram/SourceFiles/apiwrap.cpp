@@ -3841,22 +3841,24 @@ void ApiWrap::finishForwarding(const SendAction &action) {
 	const auto history = action.history;
 	const auto topicRootId = action.replyTo.topicRootId;
 	const auto monoforumPeerId = action.replyTo.monoforumPeerId;
-	auto toForward = history->resolveForwardDraft(
-		topicRootId,
-		monoforumPeerId);
-	if (!toForward.items.empty()) {
-		const auto error = GetErrorForSending(
-			history->peer,
-			{
-				.topicRootId = topicRootId,
-				.forward = &toForward.items,
-			});
-		if (error) {
-			return;
-		}
+	if (action.sendForwardDraft) {
+		auto toForward = history->resolveForwardDraft(
+			topicRootId,
+			monoforumPeerId);
+		if (!toForward.items.empty()) {
+			const auto error = GetErrorForSending(
+				history->peer,
+				{
+					.topicRootId = topicRootId,
+					.forward = &toForward.items,
+				});
+			if (error) {
+				return;
+			}
 
-		history->setForwardDraft(topicRootId, monoforumPeerId, {});
-		forwardMessages(std::move(toForward), action);
+			history->setForwardDraft(topicRootId, monoforumPeerId, {});
+			forwardMessages(std::move(toForward), action);
+		}
 	}
 
 	_session->data().sendHistoryChangeNotifications();
