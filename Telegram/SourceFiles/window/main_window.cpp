@@ -577,7 +577,7 @@ void MainWindow::init() {
 		}, lifetime());
 	}
 	refreshTitleWidget();
-	if constexpr (Core::BuildIsCanary) {
+	if constexpr (Core::BuildIsCanary && !Core::BuildIsFork) {
 		setupCanaryTitleLabel();
 	}
 
@@ -725,7 +725,7 @@ void MainWindow::setupCanaryTitleLabel() {
 }
 
 QString MainWindow::nativeTitleSuffix() const {
-	if constexpr (Core::BuildIsCanary) {
+	if constexpr (Core::BuildIsCanary && !Core::BuildIsFork) {
 		const auto title = titleWidget();
 		if (!title || title->isHidden()) {
 			return u" \u2022 "_q + Core::CanaryTitleLabel();
@@ -893,6 +893,10 @@ void MainWindow::updateControlsGeometry() {
 
 void MainWindow::updateTitle() {
 	if (Core::Quitting()) {
+		return;
+	}
+	if constexpr (Core::BuildIsFork) {
+		setTitle(Core::CanaryTitleLabel());
 		return;
 	}
 

@@ -81,7 +81,7 @@ inline constexpr auto CanaryMetadataMessageId
 
 [[nodiscard]] inline QString CanaryVersionSuffix() {
 	if (BuildIsFork) {
-		return QString::fromLatin1(" fork #%1").arg(CanaryBuildCounter);
+		return u" v%1"_q.arg(CanaryBuildCounter);
 	}
 	return BuildIsCanary
 		? QStringLiteral(" canary #%1").arg(CanaryBuildCounter)
@@ -90,7 +90,7 @@ inline constexpr auto CanaryMetadataMessageId
 
 [[nodiscard]] inline QString CanaryTitleLabel() {
 	if (BuildIsFork) {
-		return QString::fromLatin1("FORK #%1").arg(CanaryBuildCounter);
+		return u"AyuGram1759 v%1"_q.arg(CanaryBuildCounter);
 	}
 	return (BuildUpdateChannel == Updates::Channel::CanaryPrivate)
 		? QStringLiteral("PRIVATE #%1").arg(CanaryBuildCounter)

@@ -31,7 +31,7 @@ def package(payload, packer, keys, output, base, counter, repository, private_ke
         ):
             raise RuntimeError("Account data or symbolic links cannot be packaged.")
     filename = f"td-update-win-x64-{base}-canary-{counter}-private"
-    portable = f"AyuGram-Windows-x64-fork-{base}-{counter}.zip"
+    portable = f"AyuGram1759-v{counter}-Windows-x64.zip"
     output.mkdir(parents=True, exist_ok=True)
     if any((output / name).exists() for name in (filename, portable, "updates.json")):
         raise RuntimeError("Publication files already exist; use a fresh output folder or counter.")

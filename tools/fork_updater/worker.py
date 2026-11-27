@@ -148,7 +148,7 @@ class Pipeline:
         except ValueError:
             build = None
         if not build:
-            self.phase(f"Building and testing Windows Debug fork #{counter}")
+            self.phase(f"Building and testing Windows Debug AyuGram1759 v{counter}")
             builder = self.checkout / "Telegram" / "build" / "build_fork.ps1"
             self.command(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
                 "-File", str(builder), "-CheckoutPath", str(self.checkout), "-Commit", commit,
@@ -176,7 +176,7 @@ class Pipeline:
         tag = f"fork-{base}-{counter}"
         notes = attempt / "release-notes.txt"
         notes.write_text(
-            f"Signed Windows x64 Debug build of the personal AyuGram fork.\n\n"
+            f"Signed Windows x64 Debug build of AyuGram1759.\n\n"
             f"Source: {commit}\n\n"
             "The client verifies and downloads the native update, then installs it on restart.\n",
             encoding="utf-8")
@@ -189,12 +189,12 @@ class Pipeline:
                 "--clobber"], "Resume draft release upload", network=True)
         else:
             self.command(["gh", "release", "create", tag, *assets, "--repo", self.repository,
-                "--draft", "--target", commit, "--title", f"AyuGram fork #{counter}",
+                "--draft", "--target", commit, "--title", f"AyuGram1759 v{counter}",
                 "--notes-file", str(notes)], "Draft release upload", network=True)
         self.command(["gh", "release", "edit", tag, "--repo", self.repository,
             "--draft=false", "--latest"], "Release publication", network=True)
         (self.root / "plan.json").unlink(missing_ok=True)
-        return f"Published fork #{counter}: https://github.com/{self.repository}/releases/tag/{tag}"
+        return f"Published AyuGram1759 v{counter}: https://github.com/{self.repository}/releases/tag/{tag}"
 
 
 def main():
